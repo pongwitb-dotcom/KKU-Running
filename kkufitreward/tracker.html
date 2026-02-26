@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracker - KKU FitReward</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="app-body tracker-body">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <i class="fas fa-running"></i>
+      <span>KKU <b>FitReward</b></span>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html" class="nav-link">
+        <i class="fas fa-home"></i> หน้าหลัก
+      </a>
+      <a href="tracker.html" class="nav-link active">
+        <i class="fas fa-map-marked-alt"></i> ออกกำลังกาย
+      </a>
+      <a href="rewards.html" class="nav-link">
+        <i class="fas fa-gift"></i> แลกรางวัล
+      </a>
+    </div>
+    <div class="nav-user">
+      <div class="points-badge">
+        <i class="fas fa-star"></i>
+        <span id="navPoints">0</span> แต้ม
+      </div>
+      <div class="user-menu" onclick="toggleUserMenu()">
+        <div class="user-avatar" id="navAvatar">K</div>
+        <div id="userDropdown" class="user-dropdown hidden">
+          <div class="dropdown-header">
+            <span id="dropdownName">ผู้ใช้</span>
+          </div>
+          <a href="#" class="dropdown-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> ออกจากระบบ
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Tracker Layout -->
+  <div class="tracker-layout">
+    
+    <!-- Map Container -->
+    <div id="map" class="map-container"></div>
+
+    <!-- Tracker Panel -->
+    <div class="tracker-panel">
+      
+      <!-- Activity Type Selector -->
+      <div id="activitySelector" class="activity-selector">
+        <h3><i class="fas fa-dumbbell"></i> เลือกประเภทกิจกรรม</h3>
+        <div class="activity-types">
+          <button class="act-type-btn active" onclick="selectActivity('run', this)">
+            <i class="fas fa-running"></i>
+            <span>วิ่ง</span>
+            <small>15 แต้ม/กม.</small>
+          </button>
+          <button class="act-type-btn" onclick="selectActivity('walk', this)">
+            <i class="fas fa-walking"></i>
+            <span>เดิน</span>
+            <small>10 แต้ม/กม.</small>
+          </button>
+          <button class="act-type-btn" onclick="selectActivity('cycle', this)">
+            <i class="fas fa-bicycle"></i>
+            <span>จักรยาน</span>
+            <small>8 แต้ม/กม.</small>
+          </button>
+        </div>
+        
+        <!-- GPS Status -->
+        <div class="gps-status" id="gpsStatus">
+          <div class="gps-indicator" id="gpsIndicator">
+            <i class="fas fa-satellite-dish"></i>
+          </div>
+          <span id="gpsStatusText">กำลังหา GPS...</span>
+        </div>
+        
+        <button class="btn-start-activity" id="startBtn" onclick="startActivity()">
+          <i class="fas fa-play"></i> เริ่มกิจกรรม
+        </button>
+      </div>
+
+      <!-- Live Stats (shown during activity) -->
+      <div id="liveStats" class="live-stats hidden">
+        <div class="live-header">
+          <div class="activity-type-badge" id="activityBadge">
+            <i class="fas fa-running"></i> วิ่ง
+          </div>
+          <div class="live-dot-wrap">
+            <div class="live-dot"></div>
+            <span>กำลังบันทึก</span>
+          </div>
+        </div>
+        
+        <div class="stats-display">
+          <div class="main-stat">
+            <span class="main-stat-value" id="liveDistance">0.00</span>
+            <span class="main-stat-unit">กิโลเมตร</span>
+          </div>
+        </div>
+        
+        <div class="sub-stats">
+          <div class="sub-stat-item">
+            <i class="fas fa-clock"></i>
+            <span class="sub-stat-val" id="liveTime">00:00:00</span>
+            <span class="sub-stat-label">เวลา</span>
+          </div>
+          <div class="sub-stat-item">
+            <i class="fas fa-tachometer-alt"></i>
+            <span class="sub-stat-val" id="livePace">0:00</span>
+            <span class="sub-stat-label">เพซ/กม.</span>
+          </div>
+          <div class="sub-stat-item">
+            <i class="fas fa-star"></i>
+            <span class="sub-stat-val" id="livePoints">0</span>
+            <span class="sub-stat-label">แต้มที่จะได้</span>
+          </div>
+        </div>
+
+        <!-- Points Progress Bar -->
+        <div class="points-progress-wrap">
+          <div class="points-progress-label">
+            <span>แต้มที่กำลังได้รับ</span>
+            <span id="pointsProgressText">0 แต้ม</span>
+          </div>
+          <div class="points-progress-bar">
+            <div class="points-progress-fill" id="pointsProgressFill"></div>
+          </div>
+        </div>
+        
+        <div class="control-buttons">
+          <button class="btn-pause" id="pauseBtn" onclick="togglePause()">
+            <i class="fas fa-pause"></i> หยุดชั่วคราว
+          </button>
+          <button class="btn-stop" onclick="confirmStop()">
+            <i class="fas fa-stop"></i> จบกิจกรรม
+          </button>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- Bottom Nav (Mobile) -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bnav-item">
+      <i class="fas fa-home"></i><span>หน้าหลัก</span>
+    </a>
+    <a href="tracker.html" class="bnav-item bnav-center active">
+      <div class="bnav-center-btn active"><i class="fas fa-play"></i></div>
+      <span>วิ่ง!</span>
+    </a>
+    <a href="rewards.html" class="bnav-item">
+      <i class="fas fa-gift"></i><span>รางวัล</span>
+    </a>
+  </nav>
+
+  <!-- Stop Confirmation Modal -->
+  <div id="stopModal" class="modal-overlay hidden">
+    <div class="confirm-card">
+      <div class="confirm-icon"><i class="fas fa-flag-checkered"></i></div>
+      <h3>จบกิจกรรม?</h3>
+      <p>คุณต้องการบันทึกกิจกรรมนี้หรือไม่?</p>
+      <div class="confirm-stats-preview">
+        <div class="csp-item">
+          <span id="confirmDist">0.00 กม.</span>
+          <label>ระยะทาง</label>
+        </div>
+        <div class="csp-item">
+          <span id="confirmTime">00:00</span>
+          <label>เวลา</label>
+        </div>
+        <div class="csp-item points-highlight">
+          <span id="confirmPoints">0</span>
+          <label>แต้มที่ได้</label>
+        </div>
+      </div>
+      <div class="confirm-buttons">
+        <button class="btn-cancel-stop" onclick="cancelStop()">
+          <i class="fas fa-arrow-left"></i> วิ่

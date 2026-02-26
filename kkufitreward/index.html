@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KKU RUN - วิ่งแลกแต้ม มข.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Leaflet Maps (ฟรี ไม่ต้องใช้ API Key เหมือน Google) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { font-family: 'Kanit', sans-serif; }
+        #map { height: 250px; width: 100%; border-radius: 12px; z-index: 1; }
+        .kku-red { background-color: #A73B24; }
+    </style>
+</head>
+<body class="bg-gray-50 pb-20">
+
+    <!-- Header -->
+    <header class="kku-red text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold italic">KKU <span class="text-orange-300">RUN</span></h1>
+            <div id="user-info" class="hidden flex items-center gap-3">
+                <span id="top-pts" class="bg-white text-red-800 px-3 py-1 rounded-full text-sm font-bold">0 P</span>
+                <button onclick="logout()" class="text-xs opacity-75 underline">ออก</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-md mx-auto p-4">
+        
+        <!-- Login Section -->
+        <div id="auth-box" class="bg-white p-6 rounded-2xl shadow-lg mt-10 text-center">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">เริ่มสะสมแต้ม มข.</h2>
+            <input type="text" id="username" placeholder="ชื่อเล่นหรือรหัสนักศึกษา" class="w-full p-3 border rounded-xl mb-4 outline-none border-gray-200">
+            <button onclick="login()" class="w-full kku-red text-white py-3 rounded-xl font-bold hover:opacity-90">เข้าสู่ระบบ</button>
+        </div>
+
+        <!-- Dashboard Section (Hidden at start) -->
+        <div id="main-box" class="hidden space-y-4">
+            <!-- Stats -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-2xl shadow text-center border-b-4 border-orange-500">
+                    <p class="text-xs text-gray-400">ระยะทาง (ม.)</p>
+                    <p id="dist-val" class="text-2xl font-bold text-gray-800">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow text-center border-b-4 border-red-800">
+                    <p class="text-xs text-gray-400">แต้มสะสมปัจจุบัน</p>
+                    <p id="pts-val" class="text-2xl font-bold text-red-800">0</p>
+                </div>
+            </div>
+
+            <!-- Map Area -->
+            <div class="bg-white p-2 rounded-2xl shadow relative">
+                <div id="map"></div>
+                <div id="map-msg" class="absolute inset-0 bg-gray-100 bg-opacity-80 flex items-center justify-center rounded-2xl z-10">
+                    <p class="text-gray-500 font-semibold">กด "เริ่ม" เพื่อแสดงตำแหน่งสมาชิก</p>
+                </div>
+            </div>
+
+            <!-- Control Buttons -->
+            <div class="flex gap-3">
+                <button id="btn-start" onclick="startWorkout()" class="flex-1 bg-green-500 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-green-600 transition">
+                    <i class="fas fa-play mr-2"></i>เริ่มเดิน/วิ่ง
+                </button>
+                <button id="btn-stop" onclick="stopWorkout()" class="hidden flex-1 bg-red-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-red-700 transition">
+                    <i class="fas fa-stop mr-2"></i>หยุดและบันทึก
+                </button>
+            </div>
+
+            <!-- Shop List -->
+            <div class="mt-6">
+                <h3 class="font-bold text-gray-700 mb-3 ml-2 italic">แลกส่วนลดใน มข.</h3>
+                <div class="space-y-3">
+                    <div onclick="redeem('Coffee KKU (-10฿)', 50)" class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 kku-red rounded-full flex items-center justify-center text-white"><i class="fas fa-mug-hot"></i></div>
+                            <div>
+                                <p class="font-bold text-sm">Coffee KKU (หอสมุด)</p>
+                                <p class="text-xs text-gray-500">ใช้ 50 แต้ม</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-300"></i>
+                    </div>
+                    <div onclick="redeem('โรงชาย มข. (ฟรีไข่ดาว)', 30)" class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm cursor-pointer hover:bg-orange-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white"><i class="fas fa-utensils"></i></div>
+                            <div>
+                                <p class="font-bold text-sm">โรงชาย (คอมเพล็กซ์)</p>
+                                <p class="text-xs text-gray-500">ใช้ 30 แต้ม</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map, marker, path, watchId;
+        let totalD = 0, lastPos = null, user = null;
+
+        // 1. ระบบจัดการ User แบบง่าย (จำลองว่าเข้าสู่ระบบจริง)
+        function login() {
+            const name = document.getElementById('username').value;
+            if(!name) return alert("ใส่ชื่อด้วยจ้า");
+            user = { name: name, pts: parseInt(localStorage.getItem('kku_pts_' + name)) || 0 };
+            document.getElementById('auth-box').classList.add('hidden');
+            document.getElementById('main-box').classList.remove('hidden');
+            document.getElementById('user-info').classList.remove('hidden');
+            syncUI();
+        }
+
+        function syncUI() {
+            document.getElementById('pts-val').innerText = user.pts;
+            document.getElementById('top-pts').innerText = user.pts + " P";
+            localStorage.setItem('kku_pts_' + user.name, user.pts);
+        }
+
+        // 2. ระบบ GPS และแผนที่ (ใช้ Leaflet ไม่ต้องใช้คีย์)
+        function initMap(lat, lng) {
+            if(map) return; // ถ้ามีอยู่แล้วไม่ต้องสร้างใหม่
+            document.getElementById('map-msg').classList.add('hidden');
+            map = L.map('map').setView([lat, lng], 17);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            marker = L.marker([lat, lng]).addTo(map);
+            path = L.polyline([], {color: '#A73B24', weight: 5}).addTo(map);
+        }
+
+        function startWorkout() {
+            if (!navigator.geolocation) return alert("เปิด GPS ด้วยนะ");
+            
+            document.getElementById('btn-start').classList.add('hidden');
+            document.getElementById('btn-stop').classList.remove('hidden');
+            totalD = 0; lastPos = null;
+
+            watchId = navigator.geolocation.watchPosition(pos => {
+                const { latitude: lat, longitude: lng } = pos.coords;
+                const currentPos = L.latLng(lat, lng);
+                
+                initMap(lat, lng); // แสดงแผนที่เมื่อได้พิกัดครั้งแรก
+                
+                if (lastPos) {
+                    let d = currentPos.distanceTo(lastPos);
+                    if(d > 1) totalD += d; // ถ้าเคลื่อนที่เกิน 1 เมตร
+                }
+                
+                lastPos = currentPos;
+                marker.setLatLng(currentPos);
+                map.panTo(currentPos);
+                path.addLatLng(currentPos);
+                document.getElementById('dist-val').innerText = Math.floor(totalD);
+            }, err => alert("GPS Error: กรุณารันผ่าน Protocol HTTPS หรือ Live Server"), { enableHighAccuracy: true });
+        }
+
+        function stopWorkout() {
+            navigator.geolocation.clearWatch(watchId);
+            const earn = Math.floor(totalD / 10); // ทุก 10 เมตร ได้ 1 แต้ม (จำลองเพื่อความไว)
+            if(confirm(`วิ่งไป ${Math.floor(totalD)} เมตร ได้รับ ${earn} แต้ม! ยืนยันการบันทึก?`)) {
+                user.pts += earn;
+                syncUI();
+            }
+            document.getElementById('btn-start').classList.remove('hidden');
+            document.getElementById('btn-stop').classList.add('hidden');
+        }
+
+        // 3. ระบบแลกแต้ม
+        function redeem(item, cost) {
+            if(user.pts < cost) return alert("แต้มไม่พอ ลองไปวิ่งเพิ่มดูนะ!");
+            if(confirm(`ใช้ ${cost} แต้ม แลก ${item}?`)) {
+                user.pts -= cost;
+                syncUI();
+                alert("แลกสำเร็จ! รหัสใช้งาน: KKU-" + Math.random().toString(36).substr(2, 5).toUpperCase());
+            }
+        }
+
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>

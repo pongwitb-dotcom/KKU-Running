@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - KKU FitReward</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="app-body">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <i class="fas fa-running"></i>
+      <span>KKU <b>FitReward</b></span>
+    </div>
+    <div class="nav-links">
+      <a href="dashboard.html" class="nav-link active">
+        <i class="fas fa-home"></i> หน้าหลัก
+      </a>
+      <a href="tracker.html" class="nav-link">
+        <i class="fas fa-map-marked-alt"></i> ออกกำลังกาย
+      </a>
+      <a href="rewards.html" class="nav-link">
+        <i class="fas fa-gift"></i> แลกรางวัล
+      </a>
+    </div>
+    <div class="nav-user">
+      <div class="points-badge">
+        <i class="fas fa-star"></i>
+        <span id="navPoints">0</span> แต้ม
+      </div>
+      <div class="user-menu" onclick="toggleUserMenu()">
+        <div class="user-avatar" id="navAvatar">K</div>
+        <div id="userDropdown" class="user-dropdown hidden">
+          <div class="dropdown-header">
+            <span id="dropdownName">ผู้ใช้</span>
+            <span id="dropdownEmail" class="dropdown-email"></span>
+          </div>
+          <a href="#" class="dropdown-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> ออกจากระบบ
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Welcome Banner -->
+    <section class="welcome-banner">
+      <div class="welcome-text">
+        <h2>สวัสดี, <span id="userName">นักวิ่ง</span>! 👋</h2>
+        <p>วันนี้ออกกำลังกายกันหรือยัง? ทุกก้าวที่คุณวิ่งคือแต้มที่คุณได้รับ</p>
+      </div>
+      <button class="btn-start-run" onclick="window.location.href='tracker.html'">
+        <i class="fas fa-play"></i> เริ่มวิ่งเดี๋ยวนี้
+      </button>
+    </section>
+
+    <!-- Stats Cards -->
+    <section class="stats-grid">
+      <div class="stat-card primary">
+        <div class="stat-icon"><i class="fas fa-star"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">แต้มสะสม</span>
+          <span class="stat-value" id="totalPoints">0</span>
+          <span class="stat-sub">แต้มทั้งหมด</span>
+        </div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon"><i class="fas fa-road"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">ระยะทางรวม</span>
+          <span class="stat-value" id="totalDistance">0.0</span>
+          <span class="stat-sub">กิโลเมตร</span>
+        </div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-icon"><i class="fas fa-fire"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">กิจกรรมทั้งหมด</span>
+          <span class="stat-value" id="totalActivities">0</span>
+          <span class="stat-sub">ครั้ง</span>
+        </div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">เวลารวม</span>
+          <span class="stat-value" id="totalTime">0:00</span>
+          <span class="stat-sub">ชั่วโมง:นาที</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Activities + Leaderboard -->
+    <div class="dashboard-grid">
+      
+      <!-- Recent Activities -->
+      <section class="card activities-card">
+        <div class="card-header">
+          <h3><i class="fas fa-history"></i> กิจกรรมล่าสุด</h3>
+          <button class="btn-text" onclick="window.location.href='tracker.html'">
+            <i class="fas fa-plus"></i> เพิ่มกิจกรรม
+          </button>
+        </div>
+        <div id="activitiesList" class="activities-list">
+          <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i> กำลังโหลด...
+          </div>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section class="card leaderboard-card">
+        <div class="card-header">
+          <h3><i class="fas fa-trophy"></i> อันดับนักวิ่ง</h3>
+          <span class="badge-live">อัพเดตสด</span>
+        </div>
+        <div id="leaderboardList" class="leaderboard-list">
+          <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i> กำลังโหลด...
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Quick Rewards Preview -->
+    <section class="card quick-rewards">
+      <div class="card-header">
+        <h3><i class="fas fa-gift"></i> รางวัลแนะนำ</h3>
+        <a href="rewards.html" class="btn-text">ดูทั้งหมด <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div id="quickRewardsList" class="quick-rewards-grid">
+        <div class="loading-spinner">
+          <i class="fas fa-spinner fa-spin"></i> กำลังโหลด...
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Nav (Mobile) -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bnav-item active">
+      <i class="fas fa-home"></i><span>หน้าหลัก</span>
+    </a>
+    <a href="tracker.html" class="bnav-item bnav-center">
+      <div class="bnav-center-btn"><i class="fas fa-play"></i></div>
+      <span>วิ่ง!</span>
+    </a>
+    <a href="rewards.html" class="bnav-item">
+      <i class="fas fa-gift"></i><span>รางวัล</span>
+    </a>
+  </nav>
+
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
